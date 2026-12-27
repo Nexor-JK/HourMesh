@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en">
+  <body>
+    <h1>Welcome to HourMesh</h1>
+    <p>Confirm your email to continue creating your account. You’ll choose your username and set up your profile next.</p>
+    <p><a href="{{ if .RedirectTo }}{{ .RedirectTo }}{{ else }}{{ .SiteURL }}/auth/callback{{ end }}?token_hash={{ .TokenHash }}&amp;type=email">Confirm my email</a></p>
+    <p>If you did not ask to create an account, you can ignore this email.</p>
+    <p>Your time. Your people. Your pace.</p>
+  </body>
+</html>

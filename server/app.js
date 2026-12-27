@@ -46,7 +46,7 @@ export function createApp(config, { services = createSupabaseServices(config), d
     supabaseUrl: config.SUPABASE_URL,
     supabasePublishableKey: config.SUPABASE_PUBLISHABLE_KEY,
     supportEmail: config.SUPPORT_EMAIL,
-    privacyVersion: '2026-12-27',
+    privacyVersion: '2026-12-28',
   }));
 
   app.use('/api/profile', requireAuth(services), profileRoutes());
@@ -54,7 +54,7 @@ export function createApp(config, { services = createSupabaseServices(config), d
 
   app.use(express.static(distPath, { index: false, dotfiles: 'deny' }));
   // Explicit browser routes prevent missing assets and API typos returning HTML.
-  app.get(['/', '/auth/callback', '/privacy'], (_req, res, next) => {
+  app.get(['/', '/login', '/signup', '/create-account', '/account', '/verify-email', '/forgot-password', '/reset-password', '/auth/callback', '/privacy'], (_req, res, next) => {
     res.set('Cache-Control', 'no-store');
     res.sendFile(path.join(distPath, 'index.html'), (error) => {
       if (error && !res.headersSent) {

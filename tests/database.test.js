@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 import { beforeAll, afterAll, describe, expect, it } from 'vitest';
 
@@ -33,7 +33,11 @@ beforeAll(async () => {
     grant usage on schema public, auth to anon, authenticated;
     alter default privileges in schema public grant all on tables to anon, authenticated;
   `);
-  await db.exec(await readFile(new URL('../supabase/migrations/20261227000100_foundation.sql', import.meta.url), 'utf8'));
+  const migrationDirectory = new URL('../supabase/migrations/', import.meta.url);
+  const migrations = (await readdir(migrationDirectory)).filter((name) => name.endsWith('.sql')).sort();
+  for (const migration of migrations) {
+    await db.exec(await readFile(new URL(migration, migrationDirectory), 'utf8'));
+  }
   await db.query('insert into auth.users(id) values ($1), ($2), ($3)', [alice, bob, carol]);
   await asUser(alice, "select public.onboard_profile('alice_1', 'Alice', 'Asia/Manila', true)");
   await asUser(bob, "select public.onboard_profile('bob_1', 'Bob', 'UTC', true)");
@@ -60,7 +64,7 @@ describe('migration and database-enforced permissions', () => {
     await expect(asUser(null, "select public.onboard_profile('eve', 'Eve', 'UTC', true)", [], { role: 'anon' })).rejects.toMatchObject({ code: '42501' });
   });
 
-  it('does not treat an anonymous Auth account as a signed-in OAuth user', async () => {
+  it('does not treat an anonymous Auth account as a signed-in user', async () => {
     const { rows } = await asUser(alice, 'select * from public.profiles', [], { anonymous: true });
     expect(rows).toEqual([]);
     await expect(asUser(carol, "select public.onboard_profile('carol', 'Carol', 'UTC', true)", [], { anonymous: true })).rejects.toMatchObject({ code: '42501' });
@@ -109,7 +113,7 @@ describe('migration and database-enforced permissions', () => {
 
   it('creates the identity and consent timestamp server-side and makes retries idempotent', async () => {
     const { rows } = await asUser(carol, "select (public.onboard_profile(' CAROL_1 ', ' Carol ', 'Asia/Manila', true)).*");
-    expect(rows[0]).toMatchObject({ id: carol, username: 'carol_1', display_name: 'Carol', privacy_version: '2026-12-27' });
+    expect(rows[0]).toMatchObject({ id: carol, username: 'carol_1', display_name: 'Carol', privacy_version: '2026-12-28' });
     expect(Math.abs(Date.now() - new Date(rows[0].privacy_accepted_at).getTime())).toBeLessThan(10_000);
     const again = await asUser(carol, "select (public.onboard_profile('carol_1', 'Carol', 'Asia/Manila', true)).*");
     expect(again.rows).toEqual(rows);
