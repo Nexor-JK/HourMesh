@@ -2,6 +2,7 @@ import request from 'supertest';
 import { describe, it, expect, vi } from 'vitest';
 import { createApp } from '../server/app.js';
 import { readConfig } from '../server/config.js';
+import { fileURLToPath } from 'node:url';
 
 const userId = '10000000-0000-4000-8000-000000000001';
 const config = readConfig({
@@ -107,6 +108,14 @@ describe('authentication and account API', () => {
 });
 
 describe('HTTP and configuration boundaries', () => {
+  it.each(['/login', '/signup', '/create-account', '/account', '/verify-email', '/forgot-password', '/reset-password', '/auth/callback'])('serves refreshes on the %s browser route', async (path) => {
+    const app = createApp(config, { services: {}, distPath: fileURLToPath(new URL('../client', import.meta.url)) });
+    const response = await request(app).get(path);
+    expect(response.status).toBe(200);
+    expect(response.headers['content-type']).toContain('text/html');
+    expect(response.headers['cache-control']).toBe('no-store');
+  });
+
   it('exposes only allowlisted public config and sets security headers', async () => {
     const { app } = setup();
     const response = await request(app).get('/api/config');
