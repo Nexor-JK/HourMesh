@@ -1,0 +1,42 @@
+{
+  "name": "hourmesh",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A browser-based daily time record and collaboration app.",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n api,web \"npm:dev:server\" \"npm:dev:client\"",
+    "dev:client": "vite",
+    "dev:server": "node --watch --env-file-if-exists=.env server/index.js",
+    "build": "vite build",
+    "start": "node --env-file-if-exists=.env server/index.js",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:login": "supabase login",
+    "db:link": "supabase link --project-ref xhixrlwfaozvxofpcibn",
+    "db:push": "supabase db push",
+    "check": "npm run lint && npm test && npm run build"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.121.0",
+    "express": "5.3.0",
+    "express-rate-limit": "8.7.6",
+    "helmet": "9.0.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.4",
+    "@eslint/js": "10.0.1",
+    "concurrently": "10.1.0",
+    "eslint": "10.17.0",
+    "globals": "17.15.1",
+    "supabase": "3.8.0",
+    "supertest": "7.3.2",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  }
+}
