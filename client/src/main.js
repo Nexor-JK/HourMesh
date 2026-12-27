@@ -104,6 +104,9 @@ function renderAuth(mode = 'login', message = '', kind = 'error') {
   });
   root.querySelector('#show-confirmation')?.addEventListener('click', () => renderVerification(form.elements.email.value));
   for (const button of root.querySelectorAll('[data-provider]')) {
+    const providerName = button.dataset.provider === 'google' ? 'Google' : 'GitHub';
+    button.querySelector('span:not([aria-hidden])').textContent = providerName;
+    button.setAttribute('aria-label', `${signup ? 'Sign up' : 'Log in'} with ${providerName}`);
     button.addEventListener('click', async () => {
       if (authBusy) return;
       authBusy = true;
@@ -149,6 +152,7 @@ async function handleEmailForm(mode, form, screenGeneration) {
   authBusy = true;
   const buttons = root.querySelectorAll('button');
   buttons.forEach((button) => { button.disabled = true; });
+  root.querySelector('#show-confirmation')?.setAttribute('hidden', '');
   form.setAttribute('aria-busy', 'true');
   notice('Please wait…', 'info');
   try {
@@ -171,10 +175,11 @@ async function handleEmailForm(mode, form, screenGeneration) {
       await auth.updatePassword(password);
       if (generation !== screenGeneration) return;
       form.reset();
-      // Retain the verified session; the password update can invalidate other sessions.
-      const { data, error } = await auth.supabase.auth.getSession();
-      if (error || !data.session) renderLogin('Your password has been updated. Log in with your new password.', 'success');
-      else await loadAccount(data.session, 'Your password has been updated.');
+      // Show the confirmed result independently of the profile API's availability.
+      generation += 1;
+      setPath('/account');
+      document.title = 'Password updated — HourMesh';
+      accountLayout('<section class="profile-panel"><p class="overline muted">YOU’RE BACK IN CONTROL</p><h1>Password updated.</h1><p class="section-intro">Your new password has been saved. Use it the next time you log in.</p><a class="primary-button button-link" href="/account">Continue to my account <span aria-hidden="true">↗</span></a></section>');
     }
   } catch (error) {
     if (generation !== screenGeneration) return;

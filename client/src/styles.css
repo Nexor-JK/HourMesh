@@ -77,6 +77,10 @@ h2 { line-height: 1.2; letter-spacing: -.035em; font-weight: 550; }
 .auth-card-form .welcome-icon { display: none; }
 .auth-card-form .auth-description { margin-bottom: 18px; }
 .auth-card-form .auth-divider { margin: 20px 0 14px; }
+.auth-card-form .oauth-buttons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.auth-card-form .oauth-button { justify-content: center; gap: 9px; padding-inline: 10px; }
+.auth-card-form .oauth-button > span[aria-hidden] { display: none; }
+.button-link { text-decoration: none; }
 .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; margin-bottom: 30px; background: #eef0e7; border-radius: 9px; gap: 4px; }
 .auth-tabs a { display: grid; place-items: center; min-height: 42px; border-radius: 6px; text-decoration: none; color: var(--muted); font-size: 13px; font-weight: 600; }
 .auth-tabs a[aria-current='page'] { color: var(--forest); background: #fffefa; box-shadow: 0 1px 4px #183e3610; }

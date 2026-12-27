@@ -2,13 +2,15 @@
 
 Source of truth: `HourMesh_JavaScript_Web_Development_Plan.docx`, dated December 27, 2026. The user selected app setup, Supabase schema, and Google/GitHub sign-in for the first implementation.
 
+December 28 update: the user additionally requested separate Log in, Sign up, and Create account flows, and selected email/password support alongside Google/GitHub.
+
 ## Product and architecture
 
 HourMesh combines personal daily time records with friends, equal-member groups, chat, and a read-only shared DTR board. It is a responsive browser app, with no native app or payroll scope.
 
 ```text
 Browser: HTML / CSS / vanilla JS
-  ├── Supabase Auth: Google + GitHub, PKCE, session persistence
+  ├── Supabase Auth: email/password + Google + GitHub, email verification, PKCE
   └── Express /api with the user's access token
         ├── Auth.getUser(token): verify identity
         └── Request-scoped Supabase client: user's JWT + RLS/RPC
@@ -21,13 +23,14 @@ Vite builds `client/` into `dist/`. Express serves that build and the API on one
 
 Implemented locally:
 
-- Google/GitHub sign-in initiation and callback handling, session restoration, and local-device sign-out.
+- Separate login/signup pages, email/password signup and login, confirmation/resend, password recovery, Google/GitHub callbacks, session restoration, and local-device sign-out.
+- Authenticated users without a profile resume the explicit Create account form. Returning users open their saved profile. Passwords are handled only by Supabase Auth; confirmation/recovery links are removed from browser history after capture.
 - Unique lowercase username (3–24 characters, first character a letter), display name, default Asia/Manila time zone, versioned privacy acknowledgment.
 - Owner-only profile reading and SQL-validated onboarding/profile updates. Username remains fixed in the current settings UI.
 - RLS on every planned table, denied direct client writes, safe text rendering, rate limiting, bounded JSON payloads, production security headers, and `no-store` API responses.
 - ESLint, API tests, SQL permission tests with PGlite, production build, CI definition, and Render definition.
 
-Still requires external setup: hosted migration, Google/GitHub provider credentials and enablement, redirect configuration, and real OAuth integration tests. The saved CLI account currently lacks access to the supplied project.
+Still requires external setup: hosted migrations, Google/GitHub provider credentials and enablement, email templates/delivery, redirect configuration, and real authentication integration tests. The saved CLI account previously failed access to the supplied project. Email authentication is enabled on the hosted project with confirmation required.
 
 ## Schema state
 

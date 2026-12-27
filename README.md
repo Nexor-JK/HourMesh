@@ -6,14 +6,25 @@ HourMesh is a browser-based daily time record and collaboration app for interns 
 
 ## Current implementation
 
-- Responsive Google/GitHub sign-in page using Supabase Auth and PKCE.
-- OAuth callback handling, session restoration, and sign-out.
-- First-sign-in username onboarding, privacy acknowledgment, and a private editable profile.
+- Separate Log in and Sign up pages with email/password and Google/GitHub options.
+- Email confirmation, confirmation resend, forgot/reset password, callback handling, session restoration, and sign-out through Supabase Auth.
+- Create-account completion with a unique username, display name, time zone, privacy acknowledgment, and a private editable profile.
 - Express API that verifies tokens with Supabase Auth and uses request-scoped database clients with the user's JWT.
-- A versioned migration for the planned data model, with RLS on all 14 tables. Only the profile feature is enabled; DTR/social tables have no client permissions yet.
+- Versioned migrations for the planned data model, with RLS on all 14 tables. Only the profile feature is enabled; DTR/social tables have no client permissions yet.
 - Database and API tests, ESLint, production build, GitHub Actions, and a Render deployment definition.
 
-**Hosted setup is pending.** The supplied Supabase project is reachable, but Google and GitHub are disabled. The saved CLI account cannot access project `xhixrlwfaozvxofpcibn`, so the migration has not been applied remotely. The publishable key alone cannot change schema or enable providers.
+**Hosted setup is pending.** The supplied Supabase project is reachable, but Google and GitHub are disabled. The saved CLI account cannot access project `xhixrlwfaozvxofpcibn`, so this workspace has not applied the migrations remotely. The publishable key alone cannot change schema or enable providers.
+
+Email authentication is enabled on the hosted project and requires confirmation. Email delivery, templates, redirects, and the profile migrations still need to be verified/configured there. Local configuration does not change the hosted project.
+
+## Account flows
+
+- **Sign up:** `/signup` → email confirmation → `/create-account` → save username/profile → `/account`.
+- **Log in:** `/login` → existing profile, or resume profile setup if it was unfinished.
+- **Forgot password:** `/forgot-password` → email link → `/reset-password` → save the new password.
+- **Google/GitHub:** choose a provider on either Log in or Sign up; new users finish profile setup after authentication.
+
+Passwords go directly to Supabase Auth. The app never places them in profile records, logs, URLs, or custom browser storage. New passwords require at least 12 characters and matching confirmation. Profile creation is never reported as complete until its database write succeeds.
 
 ## Run locally
 
@@ -38,7 +49,7 @@ npm start
 
 Open **http://localhost:3000**. Stop an existing development server before running `npm start` on the same port. If PowerShell blocks `npm.ps1` or `npx.ps1`, use `npm.cmd` and `npx.cmd`; no execution-policy change is necessary.
 
-## Activate Supabase and OAuth
+## Activate Supabase authentication
 
 See **[the setup guide](docs/SUPABASE_SETUP.md)** for exact provider callbacks, app redirects, and migration commands. Local Supabase initialization is already complete.
 
@@ -57,9 +68,9 @@ Log in with an account that has access to the supplied project. Review the migra
 npm run check
 ```
 
-Runs ESLint, Vitest, and the Vite build. The database suite applies the actual migration to an isolated PostgreSQL instance via PGlite, simulates Supabase roles/identity helpers, and checks ownership, write restrictions, consent, uniqueness, and closed feature tables. It does not replace testing real OAuth, hosted PostgREST, or production infrastructure.
+Runs ESLint, Vitest, and the Vite build. The database suite applies all migrations to an isolated PostgreSQL instance via PGlite, simulates Supabase roles/identity helpers, and checks ownership, write restrictions, consent, uniqueness, and closed feature tables. Auth tests cover email/session transitions, confirmation and recovery callbacks, safe errors, and browser route refreshes. These checks do not replace real email delivery, OAuth, hosted PostgREST, or production infrastructure tests.
 
-Initial validation: 51 tests pass, lint/build pass, and the Supabase CLI validates the local config. Chromium smoke checks covered 1440×900 and 390×844 layouts, disabled-provider messages, cancelled OAuth, and simulated-session onboarding, username conflicts, profile updates, failed saves, text rendering, and sign-out. Real Google/GitHub login remains pending the hosted setup above.
+Automated validation: 73 tests, lint, build, and Supabase config validation pass. Browser checks cover signup validation, confirmation/resend, profile completion and username conflicts, returning-user login, sign-out, and password recovery. These checks use isolated mock accounts and email responses; no test emails are sent and no real users are created. Real hosted authentication remains pending the setup above.
 
 ## Project layout
 
