@@ -307,7 +307,12 @@ async function loadAccount(session, message = '') {
   } catch (error) {
     if (generation !== currentGeneration) return;
     if (error.status === 401) { renderLogin(error.message); return; }
-    accountLayout('<section class="profile-panel"><h1>A little trouble connecting.</h1><p class="section-intro">Your profile could not be loaded. You can try again or sign out.</p><div id="notice" class="notice" role="alert"></div><button class="primary-button" id="retry" type="button">Try again ↗</button></section>');
+    const setupRequired = error.code === 'PROFILE_SETUP_REQUIRED';
+    const heading = setupRequired ? 'Account setup isn’t ready yet.' : 'A little trouble connecting.';
+    const description = setupRequired
+      ? 'You’re signed in. Your profile will be available once the app’s account setup is complete.'
+      : 'Your profile could not be loaded. You can try again or sign out.';
+    accountLayout(`<section class="profile-panel"><h1>${heading}</h1><p class="section-intro">${description}</p><div id="notice" class="notice" role="alert"></div><button class="primary-button" id="retry" type="button">Try again ↗</button></section>`);
     notice(error.message);
     root.querySelector('#retry').addEventListener('click', () => loadAccount(session));
   }

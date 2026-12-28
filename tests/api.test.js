@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { createApp } from '../server/app.js';
 import { readConfig } from '../server/config.js';
 import { fileURLToPath } from 'node:url';
@@ -28,6 +28,8 @@ function setup({ user = { id: userId }, authError = null, databaseError = null, 
 
 const validProfile = { username: '  ALICE_1  ', displayName: '  Alice  ', timeZone: 'Asia/Manila', acceptPrivacy: true };
 
+afterEach(() => vi.restoreAllMocks());
+
 describe('authentication and account API', () => {
   it.each([undefined, 'Basic secret', 'Bearer', 'Bearer one two'])('rejects missing or malformed authorization (%s)', async (authorization) => {
     const { app, services } = setup();
@@ -39,7 +41,7 @@ describe('authentication and account API', () => {
     expect(response.headers['cache-control']).toBe('no-store');
   });
 
-  it.each([{ user: null }, { user: { id: userId, is_anonymous: true } }, { authError: { status: 401 } }])('rejects invalid and anonymous sessions', async (options) => {
+  it.each([{ user: null }, { user: { id: userId, is_anonymous: true } }, { authError: { status: 401 } }, { authError: { status: 403, code: 'bad_jwt' } }])('rejects invalid and anonymous sessions', async (options) => {
     const { app, services } = setup(options);
     const response = await request(app).get('/api/profile').auth('test-token', { type: 'bearer' });
     expect(response.status).toBe(401);
@@ -57,8 +59,27 @@ describe('authentication and account API', () => {
   });
 
   it('distinguishes an Auth outage from an invalid session', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
     const { app } = setup({ authError: { status: 503 } });
     expect((await request(app).get('/api/profile').auth('token', { type: 'bearer' })).status).toBe(503);
+  });
+
+  it('reports a connection failure without leaking credentials or upstream messages', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { app, services } = setup({ authError: { name: 'AuthRetryableFetchError', status: 0, message: 'private upstream details' } });
+    const response = await request(app).get('/api/profile').auth('private-user-token', { type: 'bearer' });
+    expect(response.status).toBe(503);
+    expect(services.forUser).not.toHaveBeenCalled();
+    expect(log).toHaveBeenCalled();
+    expect(JSON.stringify(log.mock.calls) + response.text).not.toMatch(/private-user-token|private upstream details/);
+  });
+
+  it.each(['PGRST205', 'PGRST202', '42P01', '42883'])('identifies incomplete schema setup (%s) without exposing database internals', async (code) => {
+    const { app } = setup({ databaseError: { code, message: 'private schema details' } });
+    const response = await request(app).get('/api/profile').auth('token', { type: 'bearer' });
+    expect(response.status).toBe(503);
+    expect(response.body.code).toBe('PROFILE_SETUP_REQUIRED');
+    expect(response.text).not.toContain('private schema details');
   });
 
   it('creates profiles through the RPC, without accepting a caller-selected ID', async () => {

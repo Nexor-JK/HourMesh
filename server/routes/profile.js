@@ -24,6 +24,12 @@ const onboardingSchema = z.strictObject({
 const updateSchema = z.strictObject(profileFields);
 
 function databaseError(res, error) {
+  if (['PGRST205', 'PGRST202', '42P01', '42883'].includes(error.code)) {
+    return res.status(503).json({
+      code: 'PROFILE_SETUP_REQUIRED',
+      error: 'Account setup is not ready yet. Please contact the app owner.',
+    });
+  }
   if (error.code === '23505') return res.status(409).json({ error: 'That username is already taken. Try another.' });
   if (['22023', '23514', '23502', '22001'].includes(error.code)) {
     return res.status(400).json({ error: 'Please check your profile details and privacy acknowledgment.' });

@@ -24,6 +24,7 @@ export function createApi(supabase) {
     if (!response.ok) {
       const failure = new Error(payload.error || 'The request could not be completed. Please try again.');
       failure.status = response.status;
+      failure.code = payload.code;
       throw failure;
     }
     return payload;

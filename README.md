@@ -13,9 +13,9 @@ HourMesh is a browser-based daily time record and collaboration app for interns 
 - Versioned migrations for the planned data model, with RLS on all 14 tables. Only the profile feature is enabled; DTR/social tables have no client permissions yet.
 - Database and API tests, ESLint, production build, GitHub Actions, and a Render deployment definition.
 
-**Hosted setup is pending.** The supplied Supabase project is reachable, but Google and GitHub are disabled. The saved CLI account cannot access project `xhixrlwfaozvxofpcibn`, so this workspace has not applied the migrations remotely. The publishable key alone cannot change schema or enable providers.
+**Hosted database setup is pending.** Google and GitHub are enabled and the Supabase project is reachable. The hosted profiles endpoint reports a missing table (`PGRST205`). The current CLI account cannot access project `xhixrlwfaozvxofpcibn`, so this workspace has not applied the migrations remotely. The publishable key alone cannot change schema.
 
-Email authentication is enabled on the hosted project and requires confirmation. Email delivery, templates, redirects, and the profile migrations still need to be verified/configured there. Local configuration does not change the hosted project.
+Email authentication is enabled on the hosted project and requires confirmation. **Brevo** is the selected SMTP provider for password-reset and confirmation emails; follow [the Brevo setup guide](docs/BREVO_SETUP.md). Email delivery, templates, redirects, and the profile migrations still need to be verified/configured there. Local configuration does not change the hosted project.
 
 ## Account flows
 
@@ -70,7 +70,9 @@ npm run check
 
 Runs ESLint, Vitest, and the Vite build. The database suite applies all migrations to an isolated PostgreSQL instance via PGlite, simulates Supabase roles/identity helpers, and checks ownership, write restrictions, consent, uniqueness, and closed feature tables. Auth tests cover email/session transitions, confirmation and recovery callbacks, safe errors, and browser route refreshes. These checks do not replace real email delivery, OAuth, hosted PostgREST, or production infrastructure tests.
 
-Automated validation: 73 tests, lint, build, and Supabase config validation pass. Browser checks cover signup validation, confirmation/resend, profile completion and username conflicts, returning-user login, sign-out, and password recovery. These checks use isolated mock accounts and email responses; no test emails are sent and no real users are created. Real hosted authentication remains pending the setup above.
+Automated validation passes: **82 tests**, lint, production build, and Supabase config validation. Browser checks cover signup validation, confirmation/resend, profile completion and username conflicts, returning-user login, sign-out, and password recovery. These checks use isolated mock accounts and email responses; no test emails are sent and no real users are created. Real hosted profile integration and email delivery remain pending the setup above.
+
+If the API says sign-in verification is unavailable, inspect its terminal for the redacted connection error code. `EACCES` means the server process was denied outbound network access: restart it in a terminal that can reach the configured Supabase HTTPS endpoint. Keep token verification and TLS enabled. A `PROFILE_SETUP_REQUIRED` response instead means the database migrations still need to be applied. Both conditions were identified separately during local troubleshooting.
 
 ## Project layout
 

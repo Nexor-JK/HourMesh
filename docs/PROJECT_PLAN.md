@@ -4,6 +4,8 @@ Source of truth: `HourMesh_JavaScript_Web_Development_Plan.docx`, dated December
 
 December 28 update: the user additionally requested separate Log in, Sign up, and Create account flows, and selected email/password support alongside Google/GitHub.
 
+Brevo is the selected delivery provider for password-reset emails, integrated through Supabase custom SMTP. This also carries Supabase signup confirmations; Supabase continues to own account credentials and one-time recovery links.
+
 ## Product and architecture
 
 HourMesh combines personal daily time records with friends, equal-member groups, chat, and a read-only shared DTR board. It is a responsive browser app, with no native app or payroll scope.
@@ -30,7 +32,7 @@ Implemented locally:
 - RLS on every planned table, denied direct client writes, safe text rendering, rate limiting, bounded JSON payloads, production security headers, and `no-store` API responses.
 - ESLint, API tests, SQL permission tests with PGlite, production build, CI definition, and Render definition.
 
-Still requires external setup: hosted migrations, Google/GitHub provider credentials and enablement, email templates/delivery, redirect configuration, and real authentication integration tests. The saved CLI account previously failed access to the supplied project. Email authentication is enabled on the hosted project with confirmation required.
+Google/GitHub and email authentication are enabled on the hosted project, with email confirmation required. Still requires external setup: hosted migrations, Brevo SMTP and email templates/delivery, redirect verification, and real authentication/profile integration tests. The current CLI account still cannot access the supplied project; the public profiles endpoint reports `PGRST205`. The development API's separate outbound-network denial (`EACCES`) was fixed by restarting it with network access.
 
 ## Schema state
 

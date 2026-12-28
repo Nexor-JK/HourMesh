@@ -280,15 +280,16 @@
       // Number of seconds before the email OTP expires (defaults to 1 hour).
       "otp_expiry": 3600,
 
-      // Use a production-ready SMTP server
+      // Optional Brevo SMTP for a local stack. Hosted SMTP is configured separately;
+      // see docs/BREVO_SETUP.md. Keep disabled here to capture local test emails.
       // "smtp": {
       //   "enabled": true,
-      //   "host": "smtp.sendgrid.net",
+      //   "host": "smtp-relay.brevo.com",
       //   "port": 587,
-      //   "user": "apikey",
-      //   "pass": "env(SENDGRID_API_KEY)",
-      //   "admin_email": "admin@email.com",
-      //   "sender_name": "Admin"
+      //   "user": "env(BREVO_SMTP_LOGIN)",
+      //   "pass": "env(BREVO_SMTP_KEY)",
+      //   "admin_email": "env(BREVO_SENDER_EMAIL)",
+      //   "sender_name": "HourMesh"
       // },
 
       "template": {
