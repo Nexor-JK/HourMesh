@@ -1,9 +1,16 @@
 <!doctype html>
-<html lang="en">
-  <body>
-    <h1>Reset your HourMesh password</h1>
-    <p>We received a request to reset your password. Follow this link to choose a new one.</p>
-    <p><a href="{{ if .RedirectTo }}{{ .RedirectTo }}{{ else }}{{ .SiteURL }}/reset-password{{ end }}?token_hash={{ .TokenHash }}&amp;type=recovery">Choose a new password</a></p>
-    <p>If you did not request a password reset, ignore this email. Your password will stay the same.</p>
-  </body>
-</html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>Reset your HourMesh password</title></head>
+<body style="margin:0;padding:0;background-color:#e7ecdf;color:#243c32;font-family:'Segoe UI',Arial,sans-serif;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Open the secure password-recovery flow.</div>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#e7ecdf;"><tr><td align="center" style="padding:40px 16px;">
+<table role="presentation" width="600" cellspacing="0" cellpadding="0" style="width:100%;max-width:600px;border:1px solid #d4ddc8;border-radius:16px;overflow:hidden;background-color:#fbfaf5;">
+<tr><td style="padding:28px 36px;background-color:#183e36;color:#fbfaf5;"><span style="font-size:25px;font-weight:700;letter-spacing:-1px;">HourMesh<span style="color:#d9e6a8;">.</span></span><p style="margin:6px 0 0;color:#d9e6a8;font-size:12px;">Your time. Your people.</p></td></tr>
+<tr><td style="padding:36px;"><p style="margin:0 0 14px;font-size:11px;letter-spacing:2px;font-weight:700;color:#526747;">YOUR HOURMESH ACCOUNT</p>
+<h1 style="margin:0 0 20px;font-size:30px;line-height:1.2;letter-spacing:-1px;font-weight:600;color:#183e36;">Let’s get you back in.</h1>
+<p style="margin:0 0 24px;font-size:16px;line-height:1.7;color:#46594a;">We received a request to reset your HourMesh password. Use the link below to choose a new password for your account.</p>
+
+
+<table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 0 28px;"><tr><td style="border-radius:7px;background-color:#183e36;"><a href="{{ if .RedirectTo }}{{ .RedirectTo }}{{ else }}{{ .SiteURL }}/reset-password{{ end }}?token_hash={{ .TokenHash }}&amp;type=recovery" style="display:inline-block;padding:15px 24px;border:1px solid #183e36;border-radius:7px;font-size:14px;line-height:1.5;font-weight:600;color:#fbfaf5;text-decoration:none;">Choose a new password &rarr;</a></td></tr></table>
+<p style="margin:0;padding-top:22px;border-top:1px solid #dfe3d6;font-size:13px;line-height:1.7;color:#5b6957;">If you did not request a reset, you can ignore this email. Your password will stay the same.</p></td></tr>
+<tr><td style="padding:20px 36px;background-color:#f0f3e8;border-top:1px solid #dfe3d6;font-size:12px;line-height:1.7;color:#5b6957;">HourMesh &nbsp;&middot;&nbsp; Account authentication<br>This message concerns your account. Keep sign-in links and verification codes private.</td></tr>
+</table><p style="margin:20px 0 0;font-size:11px;color:#526747;">A little more connected.</p></td></tr></table></body></html>
