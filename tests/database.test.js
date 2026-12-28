@@ -48,7 +48,7 @@ afterAll(async () => { await db?.close(); });
 describe('migration and database-enforced permissions', () => {
   it('enables row-level security on every application table', async () => {
     const result = await db.query("select relname, relrowsecurity from pg_class join pg_namespace on pg_namespace.oid = relnamespace where nspname = 'public' and relkind = 'r'");
-    expect(result.rows).toHaveLength(14);
+    expect(result.rows).toHaveLength(15);
     expect(result.rows.every((row) => row.relrowsecurity)).toBe(true);
   });
 
@@ -57,6 +57,18 @@ describe('migration and database-enforced permissions', () => {
     expect(rows).toEqual([{ id: alice, username: 'alice_1' }]);
     const targeted = await asUser(alice, 'select * from public.profiles where id = $1', [bob]);
     expect(targeted.rows).toEqual([]);
+  });
+
+  it('limits role reads to the owner and prevents self-promotion', async () => {
+    await db.query("insert into public.workspace_roles(user_id, role) values ($1, 'supervisor')", [alice]);
+    expect((await asUser(alice, 'select role from public.workspace_roles')).rows).toEqual([{ role: 'supervisor' }]);
+    expect((await asUser(bob, 'select role from public.workspace_roles')).rows).toEqual([]);
+    expect((await asUser(alice, 'select role from public.workspace_roles', [], { anonymous: true })).rows).toEqual([]);
+    await expect(asUser(null, 'select * from public.workspace_roles', [], { role: 'anon' })).rejects.toMatchObject({ code: '42501' });
+    for (const sql of ["insert into public.workspace_roles(user_id, role) values (auth.uid(), 'administrator')", "update public.workspace_roles set role = 'administrator'", 'delete from public.workspace_roles']) {
+      await expect(asUser(alice, sql)).rejects.toMatchObject({ code: '42501' });
+    }
+    expect((await asUser(alice, 'select id from public.profiles')).rows).toEqual([{ id: alice }]);
   });
 
   it('denies unauthenticated profile reads and RPC execution', async () => {

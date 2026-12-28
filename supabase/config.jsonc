@@ -300,25 +300,22 @@
         "recovery": {
           "subject": "Reset your HourMesh password",
           "content_path": "./supabase/templates/recovery.html"
-        }
+        },
+        "invite": { "subject": "You’re invited to HourMesh", "content_path": "./supabase/templates/invite.html" },
+        "magic_link": { "subject": "Your HourMesh sign-in link", "content_path": "./supabase/templates/magic_link.html" },
+        "email_change": { "subject": "Confirm your new HourMesh email", "content_path": "./supabase/templates/email_change.html" },
+        "reauthentication": { "subject": "Your HourMesh verification code", "content_path": "./supabase/templates/reauthentication.html" }
       },
-
-      // Additional email templates can be customized here.
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
-
-      // Uncomment to customize notification email template
-      // "notification": {
-      //   "password_changed": {
-      //     "enabled": true,
-      //     "subject": "Your password has been changed",
-      //     "content_path": "./supabase/templates/password_changed_notification.html"
-      //   }
-      // },
+      // Local delivery only; hosted switches are managed separately in the dashboard.
+      "notification": {
+        "password_changed": { "enabled": true, "subject": "Your HourMesh password was changed", "content_path": "./supabase/templates/password_changed_notification.html" },
+        "email_changed": { "enabled": true, "subject": "Your HourMesh email was changed", "content_path": "./supabase/templates/email_changed_notification.html" },
+        "identity_linked": { "enabled": true, "subject": "A sign-in method was added to HourMesh", "content_path": "./supabase/templates/identity_linked_notification.html" },
+        "identity_unlinked": { "enabled": true, "subject": "A sign-in method was removed from HourMesh", "content_path": "./supabase/templates/identity_unlinked_notification.html" },
+        "phone_changed": { "enabled": false, "subject": "Your HourMesh phone number was changed", "content_path": "./supabase/templates/phone_changed_notification.html" },
+        "mfa_factor_enrolled": { "enabled": false, "subject": "A verification method was added to HourMesh", "content_path": "./supabase/templates/mfa_factor_enrolled_notification.html" },
+        "mfa_factor_unenrolled": { "enabled": false, "subject": "A verification method was removed from HourMesh", "content_path": "./supabase/templates/mfa_factor_unenrolled_notification.html" }
+      }
     },
 
     "sms": {

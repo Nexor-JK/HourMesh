@@ -2,6 +2,7 @@ import './styles.css';
 import { createAuth, validateNewPassword } from './auth.js';
 import { createApi } from './api.js';
 import { authCopy, authForm, bindPasswordToggles } from './auth-forms.js';
+import { parseWorkspacePath } from '../../shared/navigation.js';
 
 const root = document.querySelector('#app');
 const brand = '<a class="brand" href="/" aria-label="HourMesh home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>HourMesh<span class="brand-dot">.</span></a>';
@@ -14,6 +15,12 @@ let activeUserId;
 let generation = 0;
 let initializing = true;
 let authBusy = false;
+let disposeWorkspace;
+
+function clearWorkspace() {
+  disposeWorkspace?.();
+  disposeWorkspace = undefined;
+}
 
 function setPath(path) {
   if (window.location.pathname !== path || window.location.search || window.location.hash) {
@@ -42,6 +49,7 @@ function focusHeading() {
 }
 
 function renderAuth(mode = 'login', message = '', kind = 'error') {
+  clearWorkspace();
   if (!Object.hasOwn(authCopy, mode)) mode = 'login';
   const copy = authCopy[mode];
   const signup = mode === 'signup';
@@ -195,6 +203,7 @@ async function handleEmailForm(mode, form, screenGeneration) {
 }
 
 function accountLayout(content) {
+  clearWorkspace();
   root.innerHTML = `<div class="account-layout"><header class="account-header">${brand}<div class="header-actions"><a href="/privacy">Privacy</a><button class="text-button" id="signout" type="button">Sign out ${arrow}</button></div></header><main id="main" class="account-main">${content}</main><footer class="account-footer">Your time. Your people. Your pace.<span>HourMesh · In development</span></footer></div>`;
   root.querySelector('#signout').addEventListener('click', signOut);
 }
@@ -239,7 +248,7 @@ function renderOnboarding(session, message = '') {
 }
 
 function renderProfile(message = '') {
-  setPath('/account');
+  setPath('/account/profile');
   document.title = 'Your profile — HourMesh';
   accountLayout(`<section class="profile-panel"><p class="overline muted">YOUR CORNER OF HOURMESH</p><h1>You’re all set.</h1><p class="section-intro">Your profile is ready. Here’s where you can keep it up to date.</p><div class="identity"><div class="avatar" aria-hidden="true"></div><div><strong id="profile-name"></strong><span id="profile-username"></span></div><span class="private-badge">Private profile</span></div><div id="notice" class="notice" role="status" hidden></div><form id="profile-form">${profileInputs()}<button class="primary-button" type="submit">Save changes ${arrow}</button></form></section><aside class="onboarding-aside"><p class="overline muted">WHAT’S NEXT</p><h2>A good foundation.<br>More on the way.</h2><p>This version includes sign-in and your profile. Here’s what we’re building next.</p><ol class="roadmap-list"><li><span>01</span><div><strong>Your daily time record</strong><p>Clock in, take breaks, and see your hours.</p></div></li><li><span>02</span><div><strong>Your people, connected</strong><p>Find friends and build your groups.</p></div></li><li><span>03</span><div><strong>A shared workspace</strong><p>Stay in touch with chat and a live DTR board.</p></div></li></ol></aside>`);
   text('#profile-name', profile.display_name);
@@ -267,7 +276,11 @@ async function saveProfile(form, method, body) {
     const result = await api('/profile', { method, body });
     if (generation !== currentGeneration) return;
     profile = result.profile;
-    renderProfile(method === 'POST' ? 'Welcome to HourMesh. Your account is ready.' : 'Your changes have been saved.');
+    if (method === 'POST') {
+      setPath('/app/overview');
+      const { data } = await auth.supabase.auth.getSession();
+      if (generation === currentGeneration) await loadAccount(data.session);
+    } else renderProfile('Your changes have been saved.');
   } catch (error) {
     if (generation !== currentGeneration) return;
     if (error.status === 401) {
@@ -283,6 +296,7 @@ async function saveProfile(form, method, body) {
 
 async function signOut() {
   generation += 1;
+  clearWorkspace();
   profile = null;
   // Clear private UI before the network call, including pending profile responses.
   root.innerHTML = `<main id="main" class="loading-screen"><span class="brand">HourMesh</span><p>Signing you out…</p></main>`;
@@ -302,11 +316,23 @@ async function loadAccount(session, message = '') {
     const result = await api('/profile');
     if (generation !== currentGeneration) return;
     profile = result.profile;
-    if (profile) renderProfile(message);
+    if (profile && location.pathname === '/account/profile') renderProfile(message);
+    else if (profile) {
+      const role = parseWorkspacePath(location.pathname).role || 'intern';
+      const access = await api(`/workspace/${role}`);
+      const { mountWorkspace } = await import('./workspace/index.js');
+      if (generation !== currentGeneration) return;
+      clearWorkspace();
+      disposeWorkspace = mountWorkspace({ root, profile, access, api, onSignOut: signOut });
+    }
     else renderOnboarding(session, message);
   } catch (error) {
     if (generation !== currentGeneration) return;
     if (error.status === 401) { renderLogin(error.message); return; }
+    if (error.status === 403) {
+      accountLayout('<section class="profile-panel"><h1>This workspace isn’t assigned to you.</h1><p class="section-intro">Contact your coordinator if you need additional access.</p><a class="primary-button button-link" href="/app/overview">Open my workspace ↗</a></section>');
+      return;
+    }
     const setupRequired = error.code === 'PROFILE_SETUP_REQUIRED';
     const heading = setupRequired ? 'Account setup isn’t ready yet.' : 'A little trouble connecting.';
     const description = setupRequired
@@ -319,6 +345,7 @@ async function loadAccount(session, message = '') {
 }
 
 function renderPrivacy() {
+  clearWorkspace();
   document.title = 'Privacy notice — HourMesh';
   root.innerHTML = `<div class="account-layout"><header class="account-header">${brand}<a class="quiet-link" href="/">Back to HourMesh ${arrow}</a></header><main id="main" class="privacy-page"><p class="overline muted">PRIVACY NOTICE · DEVELOPMENT VERSION</p><h1>Your information,<br>treated with care.</h1><p class="section-intro">This notice covers the sign-in and profile features currently available. Updated December 28, 2026.</p><div class="notice info">HourMesh is still in development. Public beta, group sharing, and time recording are not available in this version.</div><h2>What this version stores</h2><p>Supabase Auth handles email/password, Google, and GitHub login. It stores your account identifier, email, and any basic profile information returned by your sign-in provider. Email/password signup requires confirmation of your email. Passwords are handled by Supabase Auth and are never stored in HourMesh profile records or copied to browser storage by the app. HourMesh stores your chosen username, display name, time zone, and the time and version of your privacy acknowledgment. Your browser stores your sign-in session so you can stay signed in.</p><h2>How we use it</h2><p>These details let you sign in and manage your profile. This version does not request access to your Google files or GitHub repositories. Your profile can only be read through the app by your own account. The project operator and hosting providers may process information to operate and support the service.</p><h2>Sharing comes later, with a choice</h2><p>There is no group sharing in this version. A future group-joining screen will explain which time records become visible and require separate sharing consent. Being friends alone will not give another person access to your time records.</p><h2>Corrections and deletion</h2><p>You can change your display name and time zone from your profile. Self-service account deletion is not available yet. Use the support contact below for access, username correction, or deletion requests. Signing out removes this browser’s session; it does not delete your account.</p><div id="support-contact" class="support-contact"></div><h2>Before the beta opens</h2><p>The project operator still needs to publish their identity and monitored support contact, a retention and backup-deletion schedule, and the final privacy notice. There is currently no automatic retention/deletion schedule configured. Please do not use this development version for sensitive or official records.</p><p class="privacy-end">This is an implementation notice, not a claim that the planned beta is ready for release.</p></main></div>`;
   const contact = root.querySelector('#support-contact');
@@ -338,6 +365,13 @@ async function start() {
     if (!response.ok) throw new Error('Configuration unavailable');
     config = await response.json();
     if (window.location.pathname === '/privacy') { renderPrivacy(); return; }
+    if (location.pathname === '/preview' || location.pathname.startsWith('/preview/')) {
+      if (!config.previewEnabled) { renderAuth('login', 'The design preview is only available in development.'); return; }
+      if (location.pathname === '/preview') setPath('/preview/intern/overview');
+      const { mountWorkspace } = await import('./workspace/index.js');
+      disposeWorkspace = mountWorkspace({ root, preview: true });
+      return;
+    }
     auth = createAuth(config);
     api = createApi(auth.supabase);
     auth.supabase.auth.onAuthStateChange((event, nextSession) => {
@@ -369,6 +403,8 @@ async function start() {
     if (session && (recovery || path === '/reset-password')) {
       activeUserId = session.user.id;
       renderAuth('reset-password');
+    } else if (path === '/forgot-password') {
+      renderAuth('forgot-password');
     } else if (session) {
       await loadAccount(session);
     } else if (path === '/signup' || path === '/create-account') {

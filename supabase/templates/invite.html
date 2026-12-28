@@ -10,7 +10,7 @@
 <p style="margin:0 0 24px;font-size:16px;line-height:1.7;color:#46594a;">You have been invited to join HourMesh. Accept the invitation to set up your account and connect with your internship workspace.</p>
 
 
-<table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 0 28px;"><tr><td style="border-radius:7px;background-color:#183e36;"><a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:15px 24px;border:1px solid #183e36;border-radius:7px;font-size:14px;line-height:1.5;font-weight:600;color:#fbfaf5;text-decoration:none;">Accept invitation &rarr;</a></td></tr></table>
+<table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 0 28px;"><tr><td style="border-radius:7px;background-color:#183e36;"><a href="{{ if .RedirectTo }}{{ .RedirectTo }}{{ else }}{{ .SiteURL }}/auth/callback{{ end }}?token_hash={{ .TokenHash }}&amp;type=invite" style="display:inline-block;padding:15px 24px;border:1px solid #183e36;border-radius:7px;font-size:14px;line-height:1.5;font-weight:600;color:#fbfaf5;text-decoration:none;">Accept invitation &rarr;</a></td></tr></table>
 <p style="margin:0;padding-top:22px;border-top:1px solid #dfe3d6;font-size:13px;line-height:1.7;color:#5b6957;">Accepting an invitation does not give you administrator access. Your workspace access is assigned separately.</p></td></tr>
 <tr><td style="padding:20px 36px;background-color:#f0f3e8;border-top:1px solid #dfe3d6;font-size:12px;line-height:1.7;color:#5b6957;">HourMesh &nbsp;&middot;&nbsp; Account authentication<br>This message concerns your account. Keep sign-in links and verification codes private.</td></tr>
 </table><p style="margin:20px 0 0;font-size:11px;color:#526747;">A little more connected.</p></td></tr></table></body></html>

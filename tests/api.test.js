@@ -141,7 +141,7 @@ describe('HTTP and configuration boundaries', () => {
     const { app } = setup();
     const response = await request(app).get('/api/config');
     expect(response.status).toBe(200);
-    expect(Object.keys(response.body).sort()).toEqual(['privacyVersion', 'supabasePublishableKey', 'supabaseUrl', 'supportEmail']);
+    expect(Object.keys(response.body).sort()).toEqual(['previewEnabled', 'privacyVersion', 'supabasePublishableKey', 'supabaseUrl', 'supportEmail']);
     expect(response.headers['x-content-type-options']).toBe('nosniff');
     expect(response.headers['content-security-policy']).toContain("script-src 'self'");
     expect(response.headers['x-powered-by']).toBeUndefined();

@@ -5,6 +5,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { requireAuth } from './middleware/auth.js';
 import { profileRoutes } from './routes/profile.js';
+import { workspaceRoutes as workspaceApi } from './routes/workspace.js';
+import { workspaceRoutes, previewRoutes } from '../shared/navigation.js';
 import { createSupabaseServices } from './services/supabase.js';
 
 const defaultDist = fileURLToPath(new URL('../dist', import.meta.url));
@@ -47,14 +49,21 @@ export function createApp(config, { services = createSupabaseServices(config), d
     supabasePublishableKey: config.SUPABASE_PUBLISHABLE_KEY,
     supportEmail: config.SUPPORT_EMAIL,
     privacyVersion: '2026-12-28',
+    previewEnabled: config.NODE_ENV !== 'production',
   }));
 
   app.use('/api/profile', requireAuth(services), profileRoutes());
+  app.use('/api/workspace', requireAuth(services), workspaceApi());
   app.use('/api', (_req, res) => res.status(404).json({ error: 'This API route does not exist.' }));
 
+  app.use('/email-previews', (_req, res, next) => {
+    res.set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'");
+    res.set('X-Frame-Options', 'SAMEORIGIN');
+    next();
+  });
   app.use(express.static(distPath, { index: false, dotfiles: 'deny' }));
   // Explicit browser routes prevent missing assets and API typos returning HTML.
-  app.get(['/', '/login', '/signup', '/create-account', '/account', '/verify-email', '/forgot-password', '/reset-password', '/auth/callback', '/privacy'], (_req, res, next) => {
+  app.get(['/', '/login', '/signup', '/create-account', '/account', '/account/profile', '/verify-email', '/forgot-password', '/reset-password', '/auth/callback', '/privacy', ...workspaceRoutes, ...(config.NODE_ENV !== 'production' ? ['/preview', ...previewRoutes] : [])], (_req, res, next) => {
     res.set('Cache-Control', 'no-store');
     res.sendFile(path.join(distPath, 'index.html'), (error) => {
       if (error && !res.headersSent) {

@@ -42,6 +42,19 @@ export function emptyWorkspace() {
   return { ...initialPreview(), clock: 'Not started', people: [], records: [], requests: [], groups: [], friends: [], invitations: [], blocked: [], messages: {}, notifications: [], cohorts: [], moderation: [], audit: [], shifts: [] };
 }
 
+export function reportRecords(state, period, preview) {
+  const today = preview ? new Date('2026-12-28T12:00:00Z') : new Date();
+  const monday = new Date(today);
+  monday.setUTCDate(monday.getUTCDate() - (monday.getUTCDay() + 6) % 7);
+  const since = period === 'This week' ? monday.toISOString().slice(0, 10) : period === 'This month' ? `${today.toISOString().slice(0, 7)}-01` : '';
+  return state.records.filter((record) => record.date >= since && record.date <= today.toISOString().slice(0, 10));
+}
+
+export function recordMinutes(record) {
+  const match = record.hours.match(/(\d+)h\s*(\d+)m/);
+  return match ? Number(match[1]) * 60 + Number(match[2]) : 0;
+}
+
 export function loadPreview() {
   try {
     const saved = JSON.parse(localStorage.getItem('hourmesh-interface-preview-v1'));

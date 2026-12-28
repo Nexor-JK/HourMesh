@@ -55,7 +55,7 @@ export function createAuth(config) {
         if (code) {
           result = await supabase.auth.exchangeCodeForSession(code);
           recovery = result.data?.redirectType === 'recovery';
-        } else if (tokenHash && ['email', 'signup', 'recovery'].includes(type)) {
+        } else if (tokenHash && ['email', 'signup', 'invite', 'email_change', 'recovery'].includes(type)) {
           result = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
           recovery = type === 'recovery';
         } else {
