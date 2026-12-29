@@ -295,26 +295,26 @@
       "template": {
         "confirmation": {
           "subject": "Confirm your HourMesh account",
-          "content_path": "./supabase/templates/confirmation.html"
+          "content_path": "./supabase/templates/Confirm sign up.html"
         },
         "recovery": {
           "subject": "Reset your HourMesh password",
-          "content_path": "./supabase/templates/recovery.html"
+          "content_path": "./supabase/templates/Reset password.html"
         },
-        "invite": { "subject": "You’re invited to HourMesh", "content_path": "./supabase/templates/invite.html" },
-        "magic_link": { "subject": "Your HourMesh sign-in link", "content_path": "./supabase/templates/magic_link.html" },
-        "email_change": { "subject": "Confirm your new HourMesh email", "content_path": "./supabase/templates/email_change.html" },
-        "reauthentication": { "subject": "Your HourMesh verification code", "content_path": "./supabase/templates/reauthentication.html" }
+        "invite": { "subject": "You’re invited to HourMesh", "content_path": "./supabase/templates/Invite user.html" },
+        "magic_link": { "subject": "Your HourMesh sign-in link", "content_path": "./supabase/templates/Magic link or OTP.html" },
+        "email_change": { "subject": "Confirm your new HourMesh email", "content_path": "./supabase/templates/Change email address.html" },
+        "reauthentication": { "subject": "Your HourMesh verification code", "content_path": "./supabase/templates/Reauthentication.html" }
       },
       // Local delivery only; hosted switches are managed separately in the dashboard.
       "notification": {
-        "password_changed": { "enabled": true, "subject": "Your HourMesh password was changed", "content_path": "./supabase/templates/password_changed_notification.html" },
-        "email_changed": { "enabled": true, "subject": "Your HourMesh email was changed", "content_path": "./supabase/templates/email_changed_notification.html" },
-        "identity_linked": { "enabled": true, "subject": "A sign-in method was added to HourMesh", "content_path": "./supabase/templates/identity_linked_notification.html" },
-        "identity_unlinked": { "enabled": true, "subject": "A sign-in method was removed from HourMesh", "content_path": "./supabase/templates/identity_unlinked_notification.html" },
-        "phone_changed": { "enabled": false, "subject": "Your HourMesh phone number was changed", "content_path": "./supabase/templates/phone_changed_notification.html" },
-        "mfa_factor_enrolled": { "enabled": false, "subject": "A verification method was added to HourMesh", "content_path": "./supabase/templates/mfa_factor_enrolled_notification.html" },
-        "mfa_factor_unenrolled": { "enabled": false, "subject": "A verification method was removed from HourMesh", "content_path": "./supabase/templates/mfa_factor_unenrolled_notification.html" }
+        "password_changed": { "enabled": true, "subject": "Your HourMesh password was changed", "content_path": "./supabase/templates/Password changed.html" },
+        "email_changed": { "enabled": true, "subject": "Your HourMesh email was changed", "content_path": "./supabase/templates/Email address changed.html" },
+        "identity_linked": { "enabled": true, "subject": "A sign-in method was added to HourMesh", "content_path": "./supabase/templates/Sign-in method linked.html" },
+        "identity_unlinked": { "enabled": true, "subject": "A sign-in method was removed from HourMesh", "content_path": "./supabase/templates/Sign-in method removed.html" },
+        "phone_changed": { "enabled": false, "subject": "Your HourMesh phone number was changed", "content_path": "./supabase/templates/Phone number changed.html" },
+        "mfa_factor_enrolled": { "enabled": false, "subject": "A verification method was added to HourMesh", "content_path": "./supabase/templates/MFA method added.html" },
+        "mfa_factor_unenrolled": { "enabled": false, "subject": "A verification method was removed from HourMesh", "content_path": "./supabase/templates/MFA method removed.html" }
       }
     },
 

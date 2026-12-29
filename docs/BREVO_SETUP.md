@@ -2,7 +2,7 @@
 
 HourMesh uses **Supabase Auth → Brevo SMTP** for authentication email delivery. The existing Forgot password form calls Supabase's `resetPasswordForEmail`; Supabase creates and verifies the one-time link, and Brevo delivers the email. The app then saves the new password through Supabase Auth.
 
-Custom SMTP also delivers signup confirmations and other Supabase authentication emails. There is no separate password database or Brevo API key in the browser. The setup below is prepared but has **not been applied to the hosted project**.
+Custom SMTP also delivers signup confirmations and other Supabase authentication emails. There is no separate password database or Brevo API key in the browser. The owner has confirmed **Brevo is configured**; live delivery remains to be tested after the owner applies the branded templates.
 
 ## 1. Prepare Brevo
 
@@ -32,9 +32,9 @@ Keep email authentication and email confirmation enabled. Review the email send 
 In Supabase's **Reset password** email template:
 
 - Subject: `Reset your HourMesh password`
-- Body: copy [supabase/templates/recovery.html](../supabase/templates/recovery.html).
+- Body: copy [Reset password.html](<../supabase/templates/Reset password.html>).
 
-Keep this template in Supabase, where `{{ .TokenHash }}` and `{{ .RedirectTo }}` are rendered. Brevo is the delivery service; this is not a Brevo automation template. Use [confirmation.html](../supabase/templates/confirmation.html) for **Confirm signup** too.
+Keep this template in Supabase, where `{{ .TokenHash }}` and `{{ .RedirectTo }}` are rendered. Brevo is the delivery service. Use [Confirm sign up.html](<../supabase/templates/Confirm sign up.html>) for **Confirm sign up** too. All 13 subjects and copying steps are in [EMAIL_TEMPLATES.md](EMAIL_TEMPLATES.md).
 
 In **Authentication → URL Configuration**, add the exact reset URLs you use:
 

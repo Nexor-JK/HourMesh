@@ -1,6 +1,9 @@
 import { createClient } from '@supabase/supabase-js';
 
 export const MIN_PASSWORD_LENGTH = 12;
+export function validateUsername(username) {
+  return typeof username === 'string' && /^[a-z][a-z0-9_]{2,23}$/.test(username.trim().toLowerCase()) ? '' : 'Use 3–24 letters, numbers, or underscores for your username. Start with a letter.';
+}
 
 export function validateNewPassword(password, confirmation) {
   if (password.length < MIN_PASSWORD_LENGTH) return 'Use at least 12 characters for your password.';
@@ -92,12 +95,31 @@ export function createAuth(config) {
       if (!data.session) throw new Error('Your login could not be completed. Please try again.');
       return data.session;
     },
-    async signUpWithEmail(email, password) {
+    async logIn(identifier, password) {
+      if (identifier.includes('@')) return this.logInWithEmail(identifier, password);
+      const username = identifier.trim().toLowerCase();
+      if (validateUsername(username)) throw new Error('The username or password is incorrect. Please try again.');
+      let response;
+      try {
+        response = await fetch('/api/auth/login', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password }), cache: 'no-store', credentials: 'omit',
+          signal: AbortSignal.timeout(25_000),
+        });
+      } catch { throw new Error('We could not reach the login service. Please try again.'); }
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'We could not log you in. Please try again.');
+      const { data, error } = await supabase.auth.setSession({ access_token: result.access_token, refresh_token: result.refresh_token });
+      if (error || !data.session) throw new Error('Your session could not be restored. Please log in again.');
+      return data.session;
+    },
+    async signUpWithEmail(email, password, username) {
       const passwordError = validateNewPassword(password, password);
       if (passwordError) throw new Error(passwordError);
+      if (username !== undefined && validateUsername(username)) throw new Error(validateUsername(username));
       const { data, error } = await supabase.auth.signUp({
         email: emailAddress(email), password,
-        options: { emailRedirectTo: callbackUrl() },
+        options: { emailRedirectTo: callbackUrl(), ...(username === undefined ? {} : { data: { requested_username: username.trim().toLowerCase() } }) },
       });
       if (error) throw authFailure(error, 'We could not create your account. Please try again in a moment.');
       return data.session;

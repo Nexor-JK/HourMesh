@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { requireAuth } from './middleware/auth.js';
 import { profileRoutes } from './routes/profile.js';
+import { loginRoutes } from './routes/login.js';
 import { workspaceRoutes as workspaceApi } from './routes/workspace.js';
 import { workspaceRoutes, previewRoutes } from '../shared/navigation.js';
 import { createSupabaseServices } from './services/supabase.js';
@@ -48,10 +49,11 @@ export function createApp(config, { services = createSupabaseServices(config), d
     supabaseUrl: config.SUPABASE_URL,
     supabasePublishableKey: config.SUPABASE_PUBLISHABLE_KEY,
     supportEmail: config.SUPPORT_EMAIL,
-    privacyVersion: '2026-12-28',
+    privacyVersion: '2026-12-29',
     previewEnabled: config.NODE_ENV !== 'production',
   }));
 
+  app.use('/api/auth', loginRoutes(services));
   app.use('/api/profile', requireAuth(services), profileRoutes());
   app.use('/api/workspace', requireAuth(services), workspaceApi());
   app.use('/api', (_req, res) => res.status(404).json({ error: 'This API route does not exist.' }));

@@ -8,6 +8,34 @@ afterEach(() => {
 });
 
 describe('Supabase server connections', () => {
+  it('uses the secret only for username resolution and the publishable key for password verification', async () => {
+    const fetcher = vi.fn(async (url) => {
+      const body = String(url).includes('/rpc/resolve_username_login') ? 'mika@example.invalid' : { code: 'invalid_credentials', msg: 'Invalid login credentials' };
+      return new Response(JSON.stringify(body), { status: String(url).includes('/rpc/') ? 200 : 400, headers: { 'Content-Type': 'application/json' } });
+    });
+    vi.stubGlobal('fetch', fetcher);
+    const services = createSupabaseServices({ SUPABASE_URL: 'https://example.supabase.co', SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test-only', SUPABASE_SECRET_KEY: 'sb_secret_server-only' });
+    await services.signInWithUsername('mika_1', '  exact password  ');
+    const [lookup, login] = fetcher.mock.calls;
+    expect(String(lookup[0])).toContain('/rpc/resolve_username_login');
+    expect(new Headers(lookup[1].headers).get('apikey')).toBe('sb_secret_server-only');
+    expect(JSON.parse(lookup[1].body)).toEqual({ p_username: 'mika_1' });
+    expect(String(login[0])).toContain('/auth/v1/token?grant_type=password');
+    expect(new Headers(login[1].headers).get('apikey')).toBe('sb_publishable_test-only');
+    expect(JSON.parse(login[1].body)).toMatchObject({ email: 'mika@example.invalid', password: '  exact password  ' });
+  });
+
+  it('still uses Auth for unknown usernames and makes no lookup without server configuration', async () => {
+    const fetcher = vi.fn(async (url) => new Response(JSON.stringify(String(url).includes('/rpc/') ? null : { code: 'invalid_credentials', msg: 'Invalid login credentials' }), { status: String(url).includes('/rpc/') ? 200 : 400, headers: { 'Content-Type': 'application/json' } }));
+    vi.stubGlobal('fetch', fetcher);
+    const base = { SUPABASE_URL: 'https://example.supabase.co', SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test-only' };
+    expect((await createSupabaseServices(base).signInWithUsername('missing', 'password')).error.code).toBe('username_login_unavailable');
+    expect(fetcher).not.toHaveBeenCalled();
+    await createSupabaseServices({ ...base, SUPABASE_SECRET_KEY: 'sb_secret_server-only' }).signInWithUsername('missing', 'password');
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(fetcher.mock.calls[1][1].body).email).toMatch(/@username-login\.invalid$/);
+  });
+
   it('verifies sessions remotely and preserves the user token on database requests', async () => {
     const fetcher = vi.fn(async (url) => new Response(JSON.stringify(
       String(url).includes('/auth/v1/user') ? { id: 'verified-user' } : [],

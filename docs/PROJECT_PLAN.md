@@ -26,7 +26,7 @@ Vite builds `client/` into `dist/`. Express serves that build and the API on one
 Implemented locally:
 
 - Separate login/signup pages, email/password signup and login, confirmation/resend, password recovery, Google/GitHub callbacks, session restoration, and local-device sign-out.
-- Authenticated users without a profile resume the explicit Create account form. Returning users open their saved profile. Passwords are handled only by Supabase Auth; confirmation/recovery links are removed from browser history after capture.
+- Authenticated users without a profile resume the explicit Create account form. Returning users open their saved profile. Passwords are verified by Supabase Auth, with a private server-side lookup for username login; confirmation/recovery links are removed from browser history after capture.
 - Unique lowercase username (3–24 characters, first character a letter), display name, default Asia/Manila time zone, versioned privacy acknowledgment.
 - Owner-only profile reading and SQL-validated onboarding/profile updates. Username remains fixed in the current settings UI.
 - RLS on every planned table, denied direct client writes, safe text rendering, rate limiting, bounded JSON payloads, production security headers, and `no-store` API responses.
@@ -76,3 +76,7 @@ The local tests exercise PostgreSQL permissions and API behavior. Real hosted Su
 January follow-ups in the source plan: reports, filtering, self-service deletion with a server-only Admin API key, and community removal voting. Proposed voting rules are a 48-hour window, at least 20% turnout, and more than two-thirds in favor, with eligible-member snapshots excluding the target and server-side resolution. Review abuse prevention and retention implications before implementing this workflow.
 
 Later optional work: offline queue, QR search, browser push, and PWA installation. Keep unfinished modules inaccessible until their requirements and tests pass.
+
+## Workspace interface delivery — December 29, 2026
+
+The three role interfaces and 28 pages are implemented. [INTERFACE_PLAN.md](INTERFACE_PLAN.md) defines each navigation item and the production/preview boundary. Live profile operations remain integrated. DTR, schedule, review, messaging, moderation, and administration interactions are development previews pending scoped backend transactions. [EMAIL_TEMPLATES.md](EMAIL_TEMPLATES.md) lists the 13 branded subjects and source files. Username registration/login implementation and activation steps are in [USERNAME_LOGIN.md](USERNAME_LOGIN.md).

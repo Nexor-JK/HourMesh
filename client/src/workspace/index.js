@@ -1,7 +1,7 @@
 import '@fontsource-variable/geist';
 import './workspace.css';
 import { workspaces, workspacePath, parseWorkspacePath } from '../../../shared/navigation.js';
-import { emailTemplates, templateFilename } from '../../../shared/email-templates.js';
+import { emailTemplates, previewFilename } from '../../../shared/email-templates.js';
 import { loadPreview, initialPreview, emptyWorkspace, samplePeople, reportRecords } from './data.js';
 import { icon } from './icons.js';
 import { escapeHtml as e, avatar, action, empty, field, select, textarea, person, badge } from './ui.js';
@@ -104,7 +104,7 @@ export function mountWorkspace({ root, preview = false, profile, access = { role
     }
     if (name === 'email-preview') {
       const template = emailTemplates.find((template) => template.key === id);
-      if (template) dialog(template.title, `<p class="hm-small">Subject: ${e(template.subject)}</p><iframe class="hm-email-frame" sandbox="" title="${e(template.title)} email preview" src="/email-previews/${templateFilename(template)}"></iframe>`, 'email');
+      if (template) dialog(template.title, `<p class="hm-small">Subject: ${e(template.subject)}</p><iframe class="hm-email-frame" sandbox="" title="${e(template.title)} email preview" src="/email-previews/${encodeURIComponent(previewFilename(template))}"></iframe>`, 'email');
       return;
     }
     if (name === 'export') { exportCsv(); return; }

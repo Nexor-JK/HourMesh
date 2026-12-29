@@ -22,15 +22,16 @@ beforeAll(async () => {
   await db.exec(`
     create role anon nologin;
     create role authenticated nologin;
+    create role service_role nologin;
     create schema auth;
-    create table auth.users (id uuid primary key);
+    create table auth.users (id uuid primary key, email text);
     create function auth.uid() returns uuid language sql stable as $$
       select (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')::uuid;
     $$;
     create function auth.jwt() returns jsonb language sql stable as $$
       select coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb, '{}'::jsonb);
     $$;
-    grant usage on schema public, auth to anon, authenticated;
+    grant usage on schema public, auth to anon, authenticated, service_role;
     alter default privileges in schema public grant all on tables to anon, authenticated;
   `);
   const migrationDirectory = new URL('../supabase/migrations/', import.meta.url);
@@ -69,6 +70,18 @@ describe('migration and database-enforced permissions', () => {
       await expect(asUser(alice, sql)).rejects.toMatchObject({ code: '42501' });
     }
     expect((await asUser(alice, 'select id from public.profiles')).rows).toEqual([{ id: alice }]);
+  });
+
+  it('keeps username-to-email lookup server-only and follows the current Auth address', async () => {
+    for (const role of ['anon', 'authenticated']) {
+      await expect(asUser(alice, "select public.resolve_username_login('alice_1')", [], { role })).rejects.toMatchObject({ code: '42501' });
+    }
+    await db.query('update auth.users set email = $1 where id = $2', ['current@example.invalid', alice]);
+    const lookup = await db.transaction(async (tx) => {
+      await tx.exec('set local role service_role');
+      return tx.query("select public.resolve_username_login(' ALICE_1 ') as email, public.resolve_username_login('missing_user') as missing");
+    });
+    expect(lookup.rows).toEqual([{ email: 'current@example.invalid', missing: null }]);
   });
 
   it('denies unauthenticated profile reads and RPC execution', async () => {
@@ -125,7 +138,7 @@ describe('migration and database-enforced permissions', () => {
 
   it('creates the identity and consent timestamp server-side and makes retries idempotent', async () => {
     const { rows } = await asUser(carol, "select (public.onboard_profile(' CAROL_1 ', ' Carol ', 'Asia/Manila', true)).*");
-    expect(rows[0]).toMatchObject({ id: carol, username: 'carol_1', display_name: 'Carol', privacy_version: '2026-12-28' });
+    expect(rows[0]).toMatchObject({ id: carol, username: 'carol_1', display_name: 'Carol', privacy_version: '2026-12-29' });
     expect(Math.abs(Date.now() - new Date(rows[0].privacy_accepted_at).getTime())).toBeLessThan(10_000);
     const again = await asUser(carol, "select (public.onboard_profile('carol_1', 'Carol', 'Asia/Manila', true)).*");
     expect(again.rows).toEqual(rows);

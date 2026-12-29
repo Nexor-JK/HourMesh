@@ -67,6 +67,8 @@ describe('email artifacts and reporting', () => {
     expect(emailTemplates).toHaveLength(13);
     for (const template of emailTemplates) {
       expect(await readFile(new URL(`../supabase/templates/${templateFilename(template)}`, import.meta.url), 'utf8')).toBe(renderEmail(template));
+      expect(renderEmail(template)).not.toContain('#preview-only');
+      if (template.kind === 'authentication' && template.action) expect(template.url).toMatch(/token_hash={{ \.TokenHash }}&amp;type=/);
       const preview = emailPreview(template);
       expect(preview).not.toMatch(/{{|<script|token_hash|access_token|href="https?:/);
       expect(preview).toContain('#183e36');

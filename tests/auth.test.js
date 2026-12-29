@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createAuth, validateNewPassword } from '../client/src/auth.js';
+import { createAuth, validateNewPassword, validateUsername } from '../client/src/auth.js';
 
 const methods = vi.hoisted(() => ({
   getSession: vi.fn(), exchangeCodeForSession: vi.fn(), verifyOtp: vi.fn(),
   signInWithPassword: vi.fn(), signUp: vi.fn(), signInWithOAuth: vi.fn(),
   resend: vi.fn(), resetPasswordForEmail: vi.fn(), updateUser: vi.fn(),
+  setSession: vi.fn(),
 }));
 vi.mock('@supabase/supabase-js', () => ({ createClient: () => ({ auth: methods }) }));
 
@@ -25,6 +26,32 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('email login and account creation', () => {
+  it('collects a normalized username suggestion at signup without granting access', async () => {
+    methods.signUp.mockResolvedValue({ data: { session: null }, error: null });
+    await createAuth(config).signUpWithEmail(' mika@example.invalid ', 'a long password', ' MIKA_1 ');
+    expect(methods.signUp).toHaveBeenCalledWith({ email: 'mika@example.invalid', password: 'a long password', options: { emailRedirectTo: 'https://hourmesh.example/auth/callback', data: { requested_username: 'mika_1' } } });
+    expect(validateUsername('a')).not.toBe('');
+    expect(validateUsername('1name')).not.toBe('');
+    expect(validateUsername('valid_name')).toBe('');
+  });
+
+  it('logs in by username through the private server endpoint and restores the Supabase session', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ access_token: 'access', refresh_token: 'refresh' }) });
+    vi.stubGlobal('fetch', fetchMock);
+    methods.setSession.mockResolvedValue({ data: { session }, error: null });
+    expect(await createAuth(config).logIn(' MIKA_1 ', '  password spaces  ')).toEqual(session);
+    expect(fetchMock).toHaveBeenCalledWith('/api/auth/login', expect.objectContaining({ method: 'POST', body: JSON.stringify({ username: 'mika_1', password: '  password spaces  ' }), credentials: 'omit' }));
+    expect(methods.setSession).toHaveBeenCalledWith({ access_token: 'access', refresh_token: 'refresh' });
+    expect(methods.signInWithPassword).not.toHaveBeenCalled();
+  });
+
+  it('retains direct email login and never establishes a session after a rejected username login', async () => {
+    methods.signInWithPassword.mockResolvedValue({ data: { session }, error: null });
+    expect(await createAuth(config).logIn('mika@example.invalid', 'password')).toEqual(session);
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, json: async () => ({ error: 'The username or password is incorrect. Please try again.' }) }));
+    await expect(createAuth(config).logIn('mika_1', 'wrong')).rejects.toThrow('username or password');
+    expect(methods.setSession).not.toHaveBeenCalled();
+  });
   it('keeps signup awaiting confirmation when Supabase returns no session', async () => {
     methods.signUp.mockResolvedValue({ data: { user: { id: 'pending-user' }, session: null }, error: null });
     const result = await createAuth(config).signUpWithEmail('  alex@example.com ', '  a long password  ');

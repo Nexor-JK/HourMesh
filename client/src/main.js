@@ -1,5 +1,5 @@
 import './styles.css';
-import { createAuth, validateNewPassword } from './auth.js';
+import { createAuth, validateNewPassword, validateUsername } from './auth.js';
 import { createApi } from './api.js';
 import { authCopy, authForm, bindPasswordToggles } from './auth-forms.js';
 import { parseWorkspacePath } from '../../shared/navigation.js';
@@ -110,7 +110,7 @@ function renderAuth(mode = 'login', message = '', kind = 'error') {
     event.preventDefault();
     void handleEmailForm(mode, form, screenGeneration);
   });
-  root.querySelector('#show-confirmation')?.addEventListener('click', () => renderVerification(form.elements.email.value));
+  root.querySelector('#show-confirmation')?.addEventListener('click', () => renderVerification(form.elements.email?.value || form.elements.identifier?.value || ''));
   for (const button of root.querySelectorAll('[data-provider]')) {
     const providerName = button.dataset.provider === 'google' ? 'Google' : 'GitHub';
     button.querySelector('span:not([aria-hidden])').textContent = providerName;
@@ -152,7 +152,10 @@ async function handleEmailForm(mode, form, screenGeneration) {
   if (authBusy) return;
   const fields = new FormData(form);
   const email = fields.get('email')?.trim();
+  const identifier = fields.get('identifier')?.trim();
+  const username = fields.get('username')?.trim();
   const password = fields.get('password');
+  if (mode === 'signup' && validateUsername(username)) { notice(validateUsername(username)); return; }
   if (mode === 'signup' || mode === 'reset-password') {
     const message = validateNewPassword(password, fields.get('confirm-password'));
     if (message) { notice(message); return; }
@@ -166,8 +169,8 @@ async function handleEmailForm(mode, form, screenGeneration) {
   try {
     if (mode === 'login' || mode === 'signup') {
       const session = mode === 'login'
-        ? await auth.logInWithEmail(email, password)
-        : await auth.signUpWithEmail(email, password);
+        ? await auth.logIn(identifier, password)
+        : await auth.signUpWithEmail(email, password, username);
       if (generation !== screenGeneration) return;
       // Passwords are never copied to local/session storage or profile metadata.
       form.reset();
@@ -233,6 +236,8 @@ function renderOnboarding(session, message = '') {
   text('#account-email', session.user.email || 'your connected account');
   if (message) notice(message, 'success');
   const suggestedName = session.user.user_metadata?.full_name || session.user.user_metadata?.name;
+  const suggestedUsername = session.user.user_metadata?.requested_username;
+  if (typeof suggestedUsername === 'string' && !validateUsername(suggestedUsername)) root.querySelector('#username').value = suggestedUsername.trim().toLowerCase();
   root.querySelector('#display-name').value = typeof suggestedName === 'string' ? suggestedName.slice(0, 60) : '';
   timezoneOptions();
   root.querySelector('#profile-form').addEventListener('submit', async (event) => {
@@ -347,7 +352,7 @@ async function loadAccount(session, message = '') {
 function renderPrivacy() {
   clearWorkspace();
   document.title = 'Privacy notice — HourMesh';
-  root.innerHTML = `<div class="account-layout"><header class="account-header">${brand}<a class="quiet-link" href="/">Back to HourMesh ${arrow}</a></header><main id="main" class="privacy-page"><p class="overline muted">PRIVACY NOTICE · DEVELOPMENT VERSION</p><h1>Your information,<br>treated with care.</h1><p class="section-intro">This notice covers the sign-in and profile features currently available. Updated December 28, 2026.</p><div class="notice info">HourMesh is still in development. Public beta, group sharing, and time recording are not available in this version.</div><h2>What this version stores</h2><p>Supabase Auth handles email/password, Google, and GitHub login. It stores your account identifier, email, and any basic profile information returned by your sign-in provider. Email/password signup requires confirmation of your email. Passwords are handled by Supabase Auth and are never stored in HourMesh profile records or copied to browser storage by the app. HourMesh stores your chosen username, display name, time zone, and the time and version of your privacy acknowledgment. Your browser stores your sign-in session so you can stay signed in.</p><h2>How we use it</h2><p>These details let you sign in and manage your profile. This version does not request access to your Google files or GitHub repositories. Your profile can only be read through the app by your own account. The project operator and hosting providers may process information to operate and support the service.</p><h2>Sharing comes later, with a choice</h2><p>There is no group sharing in this version. A future group-joining screen will explain which time records become visible and require separate sharing consent. Being friends alone will not give another person access to your time records.</p><h2>Corrections and deletion</h2><p>You can change your display name and time zone from your profile. Self-service account deletion is not available yet. Use the support contact below for access, username correction, or deletion requests. Signing out removes this browser’s session; it does not delete your account.</p><div id="support-contact" class="support-contact"></div><h2>Before the beta opens</h2><p>The project operator still needs to publish their identity and monitored support contact, a retention and backup-deletion schedule, and the final privacy notice. There is currently no automatic retention/deletion schedule configured. Please do not use this development version for sensitive or official records.</p><p class="privacy-end">This is an implementation notice, not a claim that the planned beta is ready for release.</p></main></div>`;
+  root.innerHTML = `<div class="account-layout"><header class="account-header">${brand}<a class="quiet-link" href="/">Back to HourMesh ${arrow}</a></header><main id="main" class="privacy-page"><p class="overline muted">PRIVACY NOTICE · DEVELOPMENT VERSION</p><h1>Your information,<br>treated with care.</h1><p class="section-intro">This notice covers the sign-in and profile features currently available. Updated December 29, 2026.</p><div class="notice info">HourMesh is still in development. Public beta, group sharing, and time recording are not available in this version.</div><h2>What this version stores</h2><p>Supabase Auth handles email/password, Google, and GitHub login. It stores your account identifier, email, and any basic profile information returned by your sign-in provider. Email/password signup requires confirmation of your email. Supabase Auth verifies passwords. Email login sends your password directly to Supabase; username login passes it through the HourMesh server so it can privately find the matching account before asking Supabase to verify it. HourMesh does not store or log passwords, add them to profile records, or copy them to browser storage. HourMesh stores your chosen username, display name, time zone, and the time and version of your privacy acknowledgment. Your browser stores your sign-in session so you can stay signed in.</p><h2>How we use it</h2><p>These details let you sign in and manage your profile. This version does not request access to your Google files or GitHub repositories. Your profile can only be read through the app by your own account. The project operator and hosting providers may process information to operate and support the service.</p><h2>Sharing comes later, with a choice</h2><p>There is no group sharing in this version. A future group-joining screen will explain which time records become visible and require separate sharing consent. Being friends alone will not give another person access to your time records.</p><h2>Corrections and deletion</h2><p>You can change your display name and time zone from your profile. Self-service account deletion is not available yet. Use the support contact below for access, username correction, or deletion requests. Signing out removes this browser’s session; it does not delete your account.</p><div id="support-contact" class="support-contact"></div><h2>Before the beta opens</h2><p>The project operator still needs to publish their identity and monitored support contact, a retention and backup-deletion schedule, and the final privacy notice. There is currently no automatic retention/deletion schedule configured. Please do not use this development version for sensitive or official records.</p><p class="privacy-end">This is an implementation notice, not a claim that the planned beta is ready for release.</p></main></div>`;
   const contact = root.querySelector('#support-contact');
   if (config?.supportEmail) {
     const link = document.createElement('a');
@@ -366,7 +371,7 @@ async function start() {
     config = await response.json();
     if (window.location.pathname === '/privacy') { renderPrivacy(); return; }
     if (location.pathname === '/preview' || location.pathname.startsWith('/preview/')) {
-      if (!config.previewEnabled) { renderAuth('login', 'The design preview is only available in development.'); return; }
+      if (!config.previewEnabled) { location.replace('/login'); return; }
       if (location.pathname === '/preview') setPath('/preview/intern/overview');
       const { mountWorkspace } = await import('./workspace/index.js');
       disposeWorkspace = mountWorkspace({ root, preview: true });

@@ -43,7 +43,7 @@ export function parseWorkspacePath(path) {
   const preview = parts[0] === 'preview';
   const role = preview ? parts[1] : Object.keys(workspaces).find((key) => workspaces[key].base === `/${parts[0]}`);
   const page = parts[preview ? 2 : 1] || 'overview';
-  return { role, page, preview, valid: Boolean(workspaces[role]?.items.some((item) => item.id === page)) && parts.length <= (preview ? 3 : 2) };
+  return { role, page, preview, valid: Object.hasOwn(workspaces, role) && workspaces[role].items.some((item) => item.id === page) && parts.length <= (preview ? 3 : 2) };
 }
 
 export const workspaceRoutes = Object.entries(workspaces).flatMap(([role, workspace]) => [workspace.base, ...workspace.items.map((item) => workspacePath(role, item.id))]);
